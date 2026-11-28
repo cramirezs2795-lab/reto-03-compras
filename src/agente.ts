@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { construir_payload, casos, crear, generar_evidencia, leer_paquete, registrarEvaluacion, resultado, validar, type Contexto, type Resultado, type Validacion } from './tools/oc.ts'
 import { ordenSchema, type OrdenCompra, type Paquete } from './types.ts'
-import { serializar, type Archivos } from './storage.ts'
+import { bytes, leerTexto, serializar, type Archivos } from './storage.ts'
 import type { AdaptadorLLM, HerramientaModelo, MensajeModelo } from './llm/adapter.ts'
 
 type Caso = typeof casos[number]
@@ -34,14 +34,20 @@ export function servicio({crearArchivos, modelo, maxIteraciones=8, maxTokens=400
   const acceso = serializar()
   let consumo = 0
   let ventana = Date.now()
-  function sesion(id:string) {
+  async function sesion(id:string) {
     const ahora = Date.now()
     for (const [k,v] of sesiones) if (ahora-v.actividad>45*60000) sesiones.delete(k)
     if (!sesiones.has(id)) {
       if (sesiones.size>=120) throw new Error('Hay demasiadas sesiones activas. Reintenta más tarde.')
       sesiones.set(id,{archivos:crearArchivos(id),historial:[],exclusivo:serializar(),tokens:0,actividad:ahora,llamadas:0})
     }
-    return sesiones.get(id)!
+    const s = sesiones.get(id)!
+    const persistido = await leerTexto(s.archivos,'out/sesiones/'+id+'.json')
+    if (persistido) {
+      const datos = JSON.parse(persistido) as Pick<Sesion,'pendiente'|'historial'|'tokens'|'llamadas'>
+      Object.assign(s,datos,{pendiente:datos.pendiente})
+    }
+    return s
   }
   async function modeloSeguro(s:Sesion,m:MensajeModelo[],herramientas:HerramientaModelo[]) {
     if (Date.now()-ventana>=3600000) { ventana=Date.now(); consumo=0 }
@@ -55,7 +61,7 @@ export function servicio({crearArchivos, modelo, maxIteraciones=8, maxTokens=400
   async function chat(raw:unknown):Promise<Turno> {
     const {sessionId,message,modo} = entrada.parse(raw)
     return acceso(async () => {
-      const s = sesion(sessionId)
+      const s = await sesion(sessionId)
       s.actividad=Date.now()
       const ctx:Contexto = {directory:'.',sessionId,archivos:s.archivos,exclusivo:s.exclusivo}
       const toolCalls:Llamada[] = []
@@ -162,9 +168,12 @@ export function servicio({crearArchivos, modelo, maxIteraciones=8, maxTokens=400
       catch(err) { respuesta={...base,reply:err instanceof Error?err.message:'Error inesperado.',needsConfirmation:!!s.pendiente,error:true} }
       s.historial.push({message,respuesta})
       if(s.historial.length>25) s.historial.shift()
+      await s.archivos.escribir('out/sesiones/'+sessionId+'.json',bytes(JSON.stringify({
+        pendiente:s.pendiente,historial:s.historial,tokens:s.tokens,llamadas:s.llamadas,
+      })))
       return respuesta
     })
   }
-  return {chat, historial:(id:string)=>sesiones.get(id)?.historial ?? [],
-    archivos:(id:string)=>sesiones.get(id)?.archivos, salud:()=>({ok:true,provider:modelo.proveedor,model:modelo.modelo})}
+  return {chat, historial:async(id:string)=>(await sesion(id)).historial,
+    archivos:(id:string)=>crearArchivos(id), salud:()=>({ok:true,provider:modelo.proveedor,model:modelo.modelo})}
 }

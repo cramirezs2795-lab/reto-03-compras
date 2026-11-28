@@ -14,7 +14,7 @@ export function http(env:Entorno,pagina:string,prompt:string,conocimiento:string
     if(req.method==='GET'&&ruta==='/') return new Response(pagina,{headers:{'Content-Type':'text/html; charset=utf-8'}})
     if(req.method==='GET'&&ruta==='/api/health') return Response.json(api.salud())
     const sesion=ruta.match(/^\/api\/sessions\/([a-f0-9-]{36})$/i)
-    if(req.method==='GET'&&sesion) return Response.json(api.historial(sesion[1]))
+    if(req.method==='GET'&&sesion) return Response.json(await api.historial(sesion[1]))
     const archivo=ruta.match(/^\/api\/evidencia\/([a-f0-9-]{36})\/(sol-00[1-6])\/(aprobacion\.(txt|pdf)|trazabilidad\.json)$/i)
     if(req.method==='GET'&&archivo) {
       const datos=await api.archivos(archivo[1])?.leer('out/'+archivo[2]+'/'+archivo[3])

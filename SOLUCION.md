@@ -16,8 +16,8 @@ flowchart LR
 
 El comportamiento está en `agent/prompt.md`, el conocimiento en `src/knowledge/ordenes-compra.md`
 y la ejecución en `src/tools/oc.ts`. `src/sap/mock.ts` implementa `SapAdapter`.
-Node usa archivos. El Worker usa la misma interfaz de archivos sobre memoria aislada
-por sesión. La instancia puede reiniciarse y perder ese estado. Zod valida contratos,
+Node usa archivos. El Worker usa la misma interfaz de archivos sobre almacenamiento aislado
+por sesión mediante D1. Zod valida contratos,
 pdf-lib genera evidencia, tsx ejecuta TypeScript en Node y esbuild empaqueta el Worker.
 
 ## 3. Ciclo del agente
@@ -109,7 +109,7 @@ revisar las causas recurrentes con Compras y Auditoría.
 |---|---|
 | Controles deterministas | Aplicarlos con el modelo dificulta reproducir resultados y auditar decisiones. |
 | Regenerar el payload de fuentes oficiales al crear | Confiar en un payload sugerido por el modelo permitiría modificar valores aprobados. |
-| Archivos en Node y memoria aislada en el Worker | Una base duradera en la demo agregaba configuración y coste. Para producción sí se requiere. |
+| Archivos en Node y D1 en el Worker | D1 mantiene la confirmación entre solicitudes atendidas por diferentes instancias. |
 | Respuestas de negocio generadas por el backend | Dejar los números de OC o los montos a la redacción del modelo introduce riesgo de afirmaciones incorrectas. |
 
 ## 9. Supuestos

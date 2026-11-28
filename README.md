@@ -28,7 +28,7 @@ npm run build
 
 `npm test` ejecuta los seis expedientes sin proveedor LLM. Limpia `out` al iniciar
 y comprueba RC1 a RC10, idempotencia, confirmaciones, evidencia y entradas inválidas.
-En local los artefactos quedan en `out`; el despliegue conserva artefactos en memoria
+En local los artefactos quedan en `out`; el despliegue conserva artefactos en D1
 por sesión y permite descargar la evidencia y la trazabilidad desde el chat.
 
 ## API
