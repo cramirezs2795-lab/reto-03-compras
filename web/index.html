@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Órdenes de compra · Reto 3</title>
+<style>
+:root{color-scheme:light;--ink:#152b39;--muted:#4b6571;--line:#d4e0e1;--accent:#006d63;--paper:#fff;--bg:#eef5f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1040px,94%);margin:36px auto}h1{font-size:clamp(29px,5vw,44px);letter-spacing:-.04em;line-height:1.1;margin:0 0 8px}
+p{margin:0 0 12px}.muted,small{color:var(--muted)}.subtitle{margin-bottom:24px}.layout{display:grid;grid-template-columns:240px 1fr;gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.side h2{font-size:16px;margin:0 0 12px}.cases{display:grid;gap:6px}.case{display:block;text-align:left;background:#f6faf9}
+button,select,textarea{font:inherit;color:inherit}button{border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer;background:white}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.55;cursor:wait}.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.chat{display:flex;flex-direction:column;min-height:490px}.history{display:grid;align-content:start;gap:10px;min-height:250px;max-height:61vh;overflow:auto;padding:2px 3px 14px}
+.user,.answer{border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.user{background:#dcedea;justify-self:end;max-width:90%}.answer{background:#f6f8f9;border:1px solid #e2eaec}
+.pending{background:#fff4d4;border-color:#e7cc74}.error{background:#fff0eb;border-color:#edb9a6}details{white-space:normal;margin:7px 0}summary{cursor:pointer;font-size:14px}
+pre{font:12px/1.5 ui-monospace,monospace;overflow:auto;max-height:210px;background:white;padding:8px;border-radius:8px}a{color:var(--accent);margin-right:12px}
+label{font-size:14px;font-weight:600}.formtop,.actions{display:flex;justify-content:space-between;align-items:center;gap:8px}
+textarea{width:100%;min-height:76px;resize:vertical;border-radius:8px;border:1px solid var(--line);padding:8px;margin:6px 0}select{border:1px solid var(--line);border-radius:7px;background:white;padding:3px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}td,th{padding:4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{width:41%}
+@media(max-width:690px){main{margin:18px auto}.layout{grid-template-columns:1fr}.cases{grid-template-columns:repeat(2,1fr)}.history{max-height:58vh}}
+</style>
+</head>
+<body><main>
+<h1>Órdenes de compra SAP</h1><p class="muted subtitle">Reto 3 de Periferia IT Group · Expedientes ficticios</p>
+<div class="layout">
+<aside class="card side"><h2>Expedientes de prueba</h2><div class="cases" id="cases"></div><p style="margin-top:16px"><button id="reset" type="button">Nueva sesión</button></p></aside>
+<section class="card chat" aria-label="Chat de compras">
+<div id="history" class="history" aria-live="polite"></div>
+<form id="form">
+<div class="formtop"><label for="message">Solicitud</label><select aria-label="Modo" id="mode"><option value="ia">Agente con IA</option><option value="reglas">Validación sin IA</option></select></div>
+<textarea id="message" maxlength="500" placeholder="Procesa sol-004 y espera mi confirmación" required></textarea>
+<div class="actions"><div id="confirm" hidden><button type="button" data-command="confirmo">Confirmar</button> <button type="button" data-command="cancelo">Cancelar</button></div><button id="send" class="primary">Enviar</button></div>
+</form></section></div></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const formato=n=>new Intl.NumberFormat('es-CO').format(n);
+let id=crypto.randomUUID(), ocupado=false;
+function bloque(clase, texto){const nodo=document.createElement('div');nodo.className=clase;nodo.textContent=texto;return nodo}
+function detalle(padre,nombre,datos){const d=document.createElement('details'), s=document.createElement('summary'), p=document.createElement('pre');s.textContent=nombre;p.textContent=JSON.stringify(datos,null,2);d.append(s,p);padre.append(d)}
+function scroll(){ $('history').scrollTop=$('history').scrollHeight }
+function iniciar(){id=crypto.randomUUID();$('history').replaceChildren(bloque('answer','Selecciona un expediente o escribe su identificador para aplicar los controles de compra.'));$('confirm').hidden=true}
+iniciar();
+const casos=['Flujo normal','Proveedor inexistente','Aprobador de otro centro','Diferencia de montos','Compra retroactiva','IVA sin informar'];
+casos.forEach((titulo,i)=>{const codigo='sol-00'+(i+1), b=document.createElement('button');b.className='case';b.textContent=codigo+' · '+titulo;b.onclick=()=>{$('message').value='Procesa '+codigo;$('message').focus()};$('cases').append(b)});
+$('reset').onclick=()=>{if(!ocupado) iniciar()};
+function tabla(padre,orden){const t=document.createElement('table'),p=orden.posiciones[0];for(const [k,v] of Object.entries({
+Proveedor:orden.proveedor.nombre,'Código SAP':orden.proveedor.codigo_sap,Descripción:p.descripcion,
+'Centro y subárea':p.centro_costo+' · '+p.subarea,Cantidad:p.cantidad+' '+p.unidad,'Precio unitario':orden.moneda+' '+formato(p.precio_unitario),
+'Total de la posición':orden.moneda+' '+formato(p.cantidad*p.precio_unitario),'Indicador IVA':p.indicador_iva,
+'Condición de pago':orden.condiciones_pago,Aprobador:orden.aprobador.email})){
+  const tr=t.insertRow(),th=document.createElement('th');th.scope='row';th.textContent=k;tr.append(th);tr.insertCell().textContent=v
+}padre.append(t)}
+async function enviar(message){
+  if(ocupado||!message.trim())return;
+  ocupado=true;$('send').disabled=true;$('confirm').querySelectorAll('button').forEach(b=>b.disabled=true);
+  $('history').append(bloque('user',message));
+  const a=bloque('answer','Procesando…');$('history').append(a);scroll();
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:id,message,modo:$('mode').value})});
+    const x=await r.json();a.textContent=x.reply||x.error||'Sin respuesta';if(x.error)a.classList.add('error');if(x.needsConfirmation)a.classList.add('pending');
+    $('confirm').hidden=!x.needsConfirmation;
+    if(x.payload){tabla(a,x.payload);detalle(a,'Ver payload completo',x.payload)}
+    if(x.validacion)detalle(a,'Ver controles y valores derivados',x.validacion);
+    for(const c of x.toolCalls||[])detalle(a,c.nombre,{argumentos:c.argumentos,resultado:c.resultado});
+    if(x.orden){for(const [titulo,archivo] of [['Evidencia TXT','aprobacion.txt'],['Evidencia PDF','aprobacion.pdf'],['Trazabilidad','trazabilidad.json']]){
+      const link=document.createElement('a');link.textContent=titulo;link.href='/api/evidencia/'+id+'/'+x.caso+'/'+archivo;a.append(link);
+    }}
+  }catch{a.textContent='No se pudo conectar con el servidor. Intenta nuevamente.';a.classList.add('error')}
+  finally{ocupado=false;$('send').disabled=false;$('confirm').querySelectorAll('button').forEach(b=>b.disabled=false);scroll()}
+}
+$('form').onsubmit=e=>{e.preventDefault();const texto=$('message').value;if(!ocupado){$('message').value='';enviar(texto)}};
+$('confirm').onclick=e=>{if(e.target.dataset.command)enviar(e.target.dataset.command)};
+</script></body></html>
