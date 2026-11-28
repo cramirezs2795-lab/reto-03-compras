@@ -32,7 +32,7 @@ export class Gemini implements AdaptadorLLM {
           systemInstruction:{parts:[{text:this.instrucciones}]}, contents,
           tools: herramientas.length ? [{functionDeclarations:herramientas.map(h=>({name:h.nombre,description:h.descripcion,parametersJsonSchema:h.parametros}))}] : undefined,
           toolConfig:herramientas.length ? {functionCallingConfig:{mode:mensajes.length===1?'ANY':'NONE'}} : undefined,
-          generationConfig:{temperature:0,maxOutputTokens:Math.max(64,Math.min(limite,384)),thinkingConfig:{thinkingBudget:0}},
+          generationConfig:{temperature:0,maxOutputTokens:Math.max(64,Math.min(limite,384)),thinkingConfig:{thinkingLevel:"MINIMAL"}},
         }),
       })
     } catch {

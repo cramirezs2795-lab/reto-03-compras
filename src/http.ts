@@ -6,7 +6,7 @@ import type { Archivos } from './storage.ts'
 type Entorno = Record<string,string|undefined>
 const limite=(v:string|undefined,d:number,max:number) => Number.isInteger(Number(v))&&Number(v)>0?Math.min(Number(v),max):d
 export function http(env:Entorno,pagina:string,prompt:string,conocimiento:string,crearArchivos:(id:string)=>Archivos) {
-  const api=servicio({crearArchivos,modelo:new Gemini(env.GEMINI_MODEL||'gemini-2.5-flash-lite',env.GEMINI_API_KEY||'',prompt+'\n'+conocimiento),
+  const api=servicio({crearArchivos,modelo:new Gemini(env.GEMINI_MODEL||'gemini-3.1-flash-lite',env.GEMINI_API_KEY||'',prompt+'\n'+conocimiento),
     maxIteraciones:limite(env.MAX_ITERATIONS,8,25),maxTokens:limite(env.MAX_SESSION_TOKENS,40000,80000),
     maxLlamadas:limite(env.MAX_HOURLY_MODEL_CALLS,80,300)})
   return async (req:Request):Promise<Response> => {

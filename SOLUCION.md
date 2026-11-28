@@ -38,7 +38,7 @@ permite cancelar y el modelo carece de autoridad para aprobar excepciones.
 
 ## 4. Modelo y costo
 
-Gemini 2.5 Flash-Lite admite llamadas a funciones y tiene nivel gratuito sujeto a
+Gemini 3.1 Flash-Lite admite llamadas a funciones y tiene nivel gratuito sujeto a
 disponibilidad y cuota del proyecto. Con dos llamadas, una estimación operativa de
 3.000 tokens de entrada y 400 de salida por caso se calcula como
 `0.003 × tarifa de entrada por millón + 0.0004 × tarifa de salida por millón`.
