@@ -145,3 +145,10 @@ duradero de auditoría. Las confirmaciones identificarán a una persona autoriza
 El modelo recibe el mensaje del chat y un resumen del resultado, sujeto a
 política de datos. Se debe aplicar filtrado de datos sensibles, límites de
 consumo centralizados, monitoreo, reconciliación y pruebas con SAP de calidad.
+
+## Bonus · Módulo reutilizable
+
+`modulo` exporta las herramientas existentes con un contexto de archivos Node.
+El prompt y el conocimiento se generan desde sus fuentes canónicas y se
+comparan en `npm run test:modulo`. La prueba crea una orden en un directorio
+temporal tras verificar que una confirmación sin autorización se rechaza.

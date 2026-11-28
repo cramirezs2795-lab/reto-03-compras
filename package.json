@@ -8,7 +8,8 @@
     "demo": "node --import tsx demo.ts",
     "dev": "node --import tsx --env-file-if-exists=.env src/server.ts",
     "build": "node build.mjs",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test:modulo": "node modulo/generar.mjs --check && node --import tsx modulo/verificar.ts"
   },
   "keywords": [],
   "author": "",
